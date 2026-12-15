@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Школьный помощник</title>
+<link rel="manifest" href="data:application/json,{%22name%22:%22Школьный%20помощник%22,%22short_name%22:%22Учёба%22,%22start_url%22:%22.%22,%22display%22:%22standalone%22,%22background_color%22:%22%23ffffff%22,%22theme_color%22:%22%234f46e5%22,%22icons%22:[{%22src%22:%22data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20192%20192'%3E%3Crect%20width='192'%20height='192'%20rx='32'%20fill='%234f46e5'/%3E%3Ctext%20x='96'%20y='130'%20font-size='110'%20text-anchor='middle'%20fill='white'%3E📚%3C/text%3E%3C/svg%3E%22,%22sizes%22:%22192x192%22,%22type%22:%22image/svg+xml%22}]}">
+<meta name="theme-color" content="#4f46e5">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    min-height: 100vh;
+    padding: 12px;
+    color: #1f2937;
+  }
+  .app {
+    max-width: 500px;
+    margin: 0 auto;
+    background: #fff;
+    border-radius: 24px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  header {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: #fff;
+    padding: 20px;
+    text-align: center;
+  }
+  header h1 { font-size: 22px; }
+  header p { font-size: 13px; opacity: 0.85; margin-top: 4px; }
+
+  .tabs {
+    display: flex;
+    background: #f3f4f6;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab {
+    flex: 1;
+    min-width: 76px;
+    padding: 12px 8px;
+    text-align: center;
+    font-size: 12px;
+    cursor: pointer;
+    border: none;
+    background: transparent;
+    color: #6b7280;
+    transition: all 0.2s;
+    font-weight: 500;
+  }
+  .tab .ico { font-size: 18px; display: block; margin-bottom: 2px; }
+  .tab.active { background: #fff; color: #4f46e5; box-shadow: inset 0 -3px 0 #4f46e5; }
+
+  .content { padding: 20px; min-height: 400px; }
+  .panel { display: none; animation: fade 0.25s; }
+  .panel.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(6px);} to {opacity:1;transform:none;} }
+
+  /* Калькулятор */
+  .calc-display {
+    background: #1f2937;
+    color: #fff;
+    padding: 20px;
+    border-radius: 14px;
+    text-align: right;
+    font-size: 32px;
+    font-weight: 600;
+    margin-bottom: 12px;
+    min-height: 78px;
+    word-break: break-all;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .calc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .calc-btn {
+    padding: 18px 0;
+    font-size: 20px;
+    border: none;
+    border-radius: 12px;
+    background: #f3f4f6;
+    cursor: pointer;
+    font-weight: 600;
+    transition: 0.15s;
+  }
+  .calc-btn:active { transform: scale(0.94); background: #e5e7eb; }
+  .calc-btn.op { background: #ddd6fe; color: #5b21b6; }
+  .calc-btn.eq { background: #4f46e5; color: #fff; }
+  .calc-btn.clr { background: #fee2e2; color: #b91c1c; }
+
+  /* Формулы */
+  .formula-card {
+    background: #f9fafb;
+    border-left: 4px solid #4f46e5;
+    padding: 12px 14px;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+  .formula-card h4 { font-size: 14px; color: #4f46e5; margin-bottom: 4px; }
+  .formula-card code { font-size: 15px; color: #1f2937; font-weight: 600; }
+  .formula-cat { font-size: 12px; color: #6b7280; margin: 16px 0 8px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+
+  /* Заметки */
+  textarea {
+    width: 100%;
+    min-height: 280px;
+    padding: 14px;
+    border: 2px solid #e5e7eb;
+    border-radius: 12px;
+    font-size: 15px;
+    font-family: inherit;
+    resize: vertical;
+    outline: none;
+    transition: border 0.2s;
+  }
+  textarea:focus { border-color: #4f46e5; }
+  .saved-hint { font-size: 12px; color: #10b981; margin-top: 8px; text-align: right; }
+
+  /* Таймер */
+  .timer { text-align: center; }
+  .timer-circle {
+    width: 220px; height: 220px;
+    border-radius: 50%;
+    background: conic-gradient(#4f46e5 0deg, #e5e7eb 0deg);
+    margin: 20px auto;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 1s linear;
+  }
+  .timer-inner {
+    width: 190px; height: 190px;
+    border-radius: 50%;
+    background: #fff;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 42px; font-weight: 700; color: #4f46e5;
+  }
+  .btn {
+    padding: 12px 24px;
+    border: none;
+    border-radius: 12px;
+    background: #4f46e5;
+    color: #fff;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    margin: 4px;
+    transition: 0.2s;
+  }
+  .btn:active { transform: scale(0.96); }
+  .btn.gray { background: #e5e7eb; color: #374151; }
+
+  /* Генератор */
+  .gen-result {
+    background: #f3f4f6;
+    border-radius: 12px;
+    padding: 24px;
+    text-align: center;
+    font-size: 36px;
+    font-weight: 700;
+    color: #4f46e5;
+    margin: 12px 0;
+    min-height: 90px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .row { display: flex; gap: 8px; }
+  input[type="number"], select {
+    width: 100%;
+    padding: 12px;
+    border: 2px solid #e5e7eb;
+    border-radius: 10px;
+    font-size: 15px;
+    outline: none;
+  }
+  input:focus, select:focus { border-color: #4f46e5; }
+  label { font-size: 13px; color: #6b7280; display: block; margin: 8px 0 4px; font-weight: 500; }
+
+  /* Конвертер */
+  .conv-result {
+    background: #eef2ff;
+    padding: 16px;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 600;
+    color: #4f46e5;
+    margin-top: 12px;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>📚 Школьный помощник</h1>
+    <p>Всё для учёбы в одном месте</p>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" data-tab="calc"><span class="ico">🧮</span>Кальк</button>
+    <button class="tab" data-tab="formulas"><span class="ico">📐</span>Формулы</button>
+    <button class="tab" data-tab="notes"><span class="ico">📝</span>Заметки</button>
+    <button class="tab" data-tab="timer"><span class="ico">⏱️</span>Таймер</button>
+    <button class="tab" data-tab="gen"><span class="ico">🎲</span>Рандом</button>
+    <button class="tab" data-tab="conv"><span class="ico">🔤</span>Единицы</button>
+  </nav>
+
+  <div class="content">
+    <!-- КАЛЬКУЛЯТОР -->
+    <div class="panel active" id="calc">
+      <div class="calc-display" id="display">0</div>
+      <div class="calc-grid">
+        <button class="calc-btn clr" onclick="calcClear()">C</button>
+        <button class="calc-btn" onclick="calcBack()">⌫</button>
+        <button class="calc-btn op" onclick="calcPush('%')">%</button>
+        <button class="calc-btn op" onclick="calcPush('/')">÷</button>
+        <button class="calc-btn" onclick="calcPush('7')">7</button>
+        <button class="calc-btn" onclick="calcPush('8')">8</button>
+        <button class="calc-btn" onclick="calcPush('9')">9</button>
+        <button class="calc-btn op" onclick="calcPush('*')">×</button>
+        <button class="calc-btn" onclick="calcPush('4')">4</button>
+        <button class="calc-btn" onclick="calcPush('5')">5</button>
+        <button class="calc-btn" onclick="calcPush('6')">6</button>
+        <button class="calc-btn op" onclick="calcPush('-')">−</button>
+        <button class="calc-btn" onclick="calcPush('1')">1</button>
+        <button class="calc-btn" onclick="calcPush('2')">2</button>
+        <button class="calc-btn" onclick="calcPush('3')">3</button>
+        <button class="calc-btn op" onclick="calcPush('+')">+</button>
+        <button class="calc-btn" onclick="calcPush('0')">0</button>
+        <button class="calc-btn" onclick="calcPush('.')">.</button>
+        <button class="calc-btn eq" onclick="calcEqual()" style="grid-column: span 2;">=</button>
+      </div>
+    </div>
+
+    <!-- ФОРМУЛЫ -->
+    <div class="panel" id="formulas">
+      <div class="formula-cat">Геометрия</div>
+      <div class="formula-card"><h4>Площадь круга</h4><code>S = πr²</code></div>
+      <div class="formula-card"><h4>Длина окружности</h4><code>C = 2πr</code></div>
+      <div class="formula-card"><h4>Площадь треугольника</h4><code>S = ½ · a · h</code></div>
+      <div class="formula-card"><h4>Теорема Пифагора</h4><code>a² + b² = c²</code></div>
+      <div class="formula-card"><h4>Объём шара</h4><code>V = 4/3 · πr³</code></div>
+
+      <div class="formula-cat">Физика</div>
+      <div class="formula-card"><h4>Скорость</h4><code>v = s / t</code></div>
+      <div class="formula-card"><h4>Сила (2-й закон Ньютона)</h4><code>F = m · a</code></div>
+      <div class="formula-card"><h4>Работа</h4><code>A = F · s</code></div>
+      <div class="formula-card"><h4>Мощность</h4><code>N = A / t</code></div>
+      <div class="formula-card"><h4>Плотность</h4><code>ρ = m / V</code></div>
+
+      <div class="formula-cat">Алгебра</div>
+      <div class="formula-card"><h4>Квадрат суммы</h4><code>(a+b)² = a² + 2ab + b²</code></div>
+      <div class="formula-card"><h4>Разность квадратов</h4><code>a² − b² = (a−b)(a+b)</code></div>
+      <div class="formula-card"><h4>Дискриминант</h4><code>D = b² − 4ac</code></div>
+      <div class="formula-card"><h4>Корни квадратного уравнения</h4><code>x = (−b ± √D) / 2a</code></div>
+    </div>
+
+    <!-- ЗАМЕТКИ -->
+    <div class="panel" id="notes">
+      <textarea id="notesArea" placeholder="Пиши здесь домашку, идеи, списки..."></textarea>
+      <div class="saved-hint" id="savedHint"></div>
+    </div>
+
+    <!-- ТАЙМЕР -->
+    <div class="panel" id="timer">
+      <div class="timer">
+        <div class="timer-circle" id="timerCircle">
+          <div class="timer-inner" id="timerText">25:00</div>
+        </div>
+        <button class="btn" id="startBtn" onclick="toggleTimer()">▶ Старт</button>
+        <button class="btn gray" onclick="resetTimer()">↺ Сброс</button>
+        <p style="font-size:12px;color:#6b7280;margin-top:12px;">Метод Помодоро: 25 минут учёбы — 5 минут отдыха</p>
+      </div>
+    </div>
+
+    <!-- РАНДОМ -->
+    <div class="panel" id="gen">
+      <label>Минимум</label>
+      <input type="number" id="genMin" value="1">
+      <label>Максимум</label>
+      <input type="number" id="genMax" value="100">
+      <div class="gen-result" id="genResult">—</div>
+      <button class="btn" style="width:100%" onclick="generateNumber()">🎲 Сгенерировать</button>
+    </div>
+
+    <!-- КОНВЕРТЕР -->
+    <div class="panel" id="conv">
+      <label>Значение</label>
+      <input type="number" id="convVal" value="1" oninput="convert()">
+      <div class="row">
+        <div>
+          <label>Из</label>
+          <select id="convFrom" onchange="convert()">
+            <option value="m">Метры</option>
+            <option value="km">Километры</option>
+            <option value="cm">Сантиметры</option>
+            <option value="kg">Килограммы</option>
+            <option value="g">Граммы</option>
+            <option value="c">Цельсий</option>
+            <option value="f">Фаренгейт</option>
+          </select>
+        </div>
+        <div>
+          <label>В</label>
+          <select id="convTo" onchange="convert()">
+            <option value="km">Километры</option>
+            <option value="m">Метры</option>
+            <option value="cm">Сантиметры</option>
+            <option value="g">Граммы</option>
+            <option value="kg">Килограммы</option>
+            <option value="f">Фаренгейт</option>
+            <option value="c">Цельсий</option>
+          </select>
+        </div>
+      </div>
+      <div class="conv-result" id="convResult">—</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== Вкладки =====
+document.querySelectorAll('.tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById(tab.dataset.tab).classList.add('active');
+  });
+});
+
+// ===== Калькулятор =====
+let expr = '';
+const display = document.getElementById('display');
+function calcPush(v) {
+  if (display.textContent === 'Ошибка') { expr = ''; }
+  expr += v;
+  display.textContent = expr || '0';
+}
+function calcClear() { expr = ''; display.textContent = '0'; }
+function calcBack() { expr = expr.slice(0, -1); display.textContent = expr || '0'; }
+function calcEqual() {
+  try {
+    if (!expr) return;
+    let r = expr.replace(/%/g, '/100');
+    // Безопасное вычисление
+    if (!/^[\d+\-*/().\s]+$/.test(r)) throw new Error();
+    let result = Function('"use strict";return (' + r + ')')();
+    if (!isFinite(result)) throw new Error();
+    display.textContent = Math.round(result * 1e10) / 1e10;
+    expr = String(display.textContent);
+  } catch { display.textContent = 'Ошибка'; expr = ''; }
+}
+
+// ===== Заметки =====
+const notesArea = document.getElementById('notesArea');
+const savedHint = document.getElementById('savedHint');
+notesArea.value = localStorage.getItem('schoolNotes') || '';
+let saveTimer;
+notesArea.addEventListener('input', () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => {
+    localStorage.setItem('schoolNotes', notesArea.value);
+    savedHint.textContent = '✓ Сохранено';
+    setTimeout(() => savedHint.textContent = '', 1500);
+  }, 400);
+});
+
+// ===== Таймер =====
+let totalSec = 1500, leftSec = 1500, timerId = null, running = false;
+const timerText = document.getElementById('timerText');
+const timerCircle = document.getElementById('timerCircle');
+const startBtn = document.getElementById('startBtn');
+
+function renderTimer() {
+  const m = String(Math.floor(leftSec / 60)).padStart(2, '0');
+  const s = String(leftSec % 60).padStart(2, '0');
+  timerText.textContent = `${m}:${s}`;
+  const deg = (1 - leftSec / totalSec) * 360;
+  timerCircle.style.background = `conic-gradient(#4f46e5 ${deg}deg, #e5e7eb ${deg}deg)`;
+}
+function toggleTimer() {
+  if (running) {
+    clearInterval(timerId);
+    startBtn.textContent = '▶ Старт';
+    running = false;
+  } else {
+    running = true;
+    startBtn.textContent = '⏸ Пауза';
+    timerId = setInterval(() => {
+      if (leftSec > 0) { leftSec--; renderTimer(); }
+      else {
+        clearInterval(timerId); running = false;
+        startBtn.textContent = '▶ Старт';
+        if (navigator.vibrate) navigator.vibrate([200,100,200]);
+        alert('⏰ Время вышло! Сделай перерыв 5 минут 😊');
+      }
+    }, 1000);
+  }
+}
+function resetTimer() {
+  clearInterval(timerId); running = false;
+  leftSec = totalSec;
+  startBtn.textContent = '▶ Старт';
+  renderTimer();
+}
+renderTimer();
+
+// ===== Генератор =====
+function generateNumber() {
+  const min = parseInt(document.getElementById('genMin').value) || 0;
+  const max = parseInt(document.getElementById('genMax').value) || 100;
+  if (min > max) { document.getElementById('genResult').textContent = 'Ошибка'; return; }
+  const r = Math.floor(Math.random() * (max - min + 1)) + min;
+  document.getElementById('genResult').textContent = r;
+}
+
+// ===== Конвертер =====
+function toBase(v, unit) {
+  switch(unit) {
+    case 'm': return v;
+    case 'km': return v * 1000;
+    case 'cm': return v / 100;
+    case 'kg': return v * 1000;
+    case 'g': return v;
+    case 'c': return v;
+    case 'f': return (v - 32) * 5 / 9;
+  }
+}
+function fromBase(v, unit) {
+  switch(unit) {
+    case 'm': return v;
+    case 'km': return v / 1000;
+    case 'cm': return v * 100;
+    case 'kg': return v / 1000;
+    case 'g': return v * 1000;
+    case 'c': return v;
+    case 'f': return v * 9 / 5 + 32;
+  }
+}
+function convert() {
+  const v = parseFloat(document.getElementById('convVal').value);
+  const from = document.getElementById('convFrom').value;
+  const to = document.getElementById('convTo').value;
+  if (isNaN(v)) { document.getElementById('convResult').textContent = '—'; return; }
+  // Проверка совместимости
+  const groups = { len: ['m','km','cm'], mass: ['kg','g'], temp: ['c','f'] };
+  const fromGroup = Object.keys(groups).find(k => groups[k].includes(from));
+  const toGroup = Object.keys(groups).find(k => groups[k].includes(to));
+  if (fromGroup !== toGroup) {
+    document.getElementById('convResult').textContent = '⚠ Разные величины';
+    return;
+  }
+  const res = fromBase(toBase(v, from), to);
+  document.getElementById('convResult').textContent = 
+    `${v} ${from} = ${Math.round(res * 1000) / 1000} ${to}`;
+}
+convert();
+</script>
+</body>
+</html>
